@@ -1,0 +1,12 @@
+export 'app_settings_model.dart';
+export 'auth_login_model.dart';
+export 'auth_registration_model.dart';
+export 'feedback_model.dart';
+export 'onboarding_slide_model.dart';
+export 'preference_card_model.dart';
+export 'recommendation_item.dart';
+export 'recommendation_session_model.dart';
+export 'taste_profile_model.dart';
+export 'user_model.dart';
+export 'user_preference_model.dart';
+export 'watchlist_item_model.dart';
