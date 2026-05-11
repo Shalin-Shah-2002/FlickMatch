@@ -7,6 +7,11 @@ class RecommendationService {
   RecommendationService({TmdbService? tmdbService})
     : _tmdbService = tmdbService ?? TmdbService();
 
+  static const _allowStaticFallback = bool.fromEnvironment(
+    'ALLOW_STATIC_RECOMMENDATIONS',
+    defaultValue: false,
+  );
+
   final TmdbService _tmdbService;
 
   Future<List<RecommendationItem>> generateRecommendations({
@@ -19,11 +24,26 @@ class RecommendationService {
       request: {
         'likedCount': likedCards.length,
         'skippedCount': skippedCards.length,
+        'tmdbConfigured': _tmdbService.isConfigured,
+        'allowStaticFallback': _allowStaticFallback,
         'likedLabels': likedCards
             .map((card) => card.label)
             .toList(growable: false),
       },
       action: () async {
+        if (!_tmdbService.isConfigured) {
+          if (_allowStaticFallback) {
+            AppLogger.warn(
+              'tmdb_not_configured_using_static_fallback',
+              layer: 'recommendation',
+            );
+            return _fallbackRecommendations(likedCards);
+          }
+          throw StateError(
+            'TMDB API credentials are missing. Pass TMDB_READ_ACCESS_TOKEN or TMDB_API_KEY via --dart-define.',
+          );
+        }
+
         try {
           final tmdbResults = await _tmdbService.discoverMovies(
             likedCards: likedCards,
@@ -32,6 +52,9 @@ class RecommendationService {
           if (tmdbResults.isNotEmpty) {
             return tmdbResults;
           }
+          throw StateError(
+            'TMDB returned zero recommendations for the current taste profile.',
+          );
         } catch (error, stackTrace) {
           AppLogger.error(
             'tmdb_recommendation_fallback',
@@ -39,6 +62,9 @@ class RecommendationService {
             error: error,
             stackTrace: stackTrace,
           );
+          if (!_allowStaticFallback) {
+            rethrow;
+          }
         }
 
         return _fallbackRecommendations(likedCards);

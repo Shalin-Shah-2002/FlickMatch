@@ -79,9 +79,12 @@ class RecommendationsController extends StateNotifier<RecommendationsState> {
             error: error,
             stackTrace: stackTrace,
           );
+          final errorMessage = error is StateError
+              ? error.message.toString()
+              : 'Could not generate recommendations. Please retry.';
           state = state.copyWith(
             status: RecommendationStatus.error,
-            errorMessage: 'Could not generate recommendations. Please retry.',
+            errorMessage: errorMessage,
           );
         }
       },

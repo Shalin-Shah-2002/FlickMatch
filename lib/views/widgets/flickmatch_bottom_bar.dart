@@ -8,6 +8,8 @@ class FlickmatchBottomBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final activeStage = ref.watch(appFlowProvider);
+
     void openStage(AppStage stage) {
       Navigator.of(context).popUntil((route) => route.isFirst);
       final controller = ref.read(appFlowProvider.notifier);
@@ -43,6 +45,7 @@ class FlickmatchBottomBar extends ConsumerWidget {
                     child: _BottomItem(
                       icon: Icons.home_outlined,
                       label: 'Home',
+                      isActive: activeStage == AppStage.swipe,
                       onTap: () => openStage(AppStage.swipe),
                     ),
                   ),
@@ -50,6 +53,7 @@ class FlickmatchBottomBar extends ConsumerWidget {
                     child: _BottomItem(
                       icon: Icons.search,
                       label: 'Discover',
+                      isActive: activeStage == AppStage.results,
                       onTap: () => openStage(AppStage.results),
                     ),
                   ),
@@ -58,6 +62,7 @@ class FlickmatchBottomBar extends ConsumerWidget {
                     child: _BottomItem(
                       icon: Icons.favorite_border,
                       label: 'Library',
+                      isActive: activeStage == AppStage.watchlist,
                       onTap: () => openStage(AppStage.watchlist),
                     ),
                   ),
@@ -65,6 +70,7 @@ class FlickmatchBottomBar extends ConsumerWidget {
                     child: _BottomItem(
                       icon: Icons.person_outline,
                       label: 'Profile',
+                      isActive: activeStage == AppStage.profile,
                       onTap: () => openStage(AppStage.profile),
                     ),
                   ),
@@ -110,15 +116,21 @@ class _BottomItem extends StatelessWidget {
   const _BottomItem({
     required this.icon,
     required this.label,
+    required this.isActive,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final bool isActive;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final color = isActive
+        ? Colors.white
+        : Colors.white.withValues(alpha: 0.27);
+
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: onTap,
@@ -127,7 +139,7 @@ class _BottomItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: Colors.white.withValues(alpha: 0.27), size: 27),
+            Icon(icon, color: color, size: 27),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -135,7 +147,7 @@ class _BottomItem extends StatelessWidget {
                 label,
                 maxLines: 1,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.27),
+                  color: color,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0,

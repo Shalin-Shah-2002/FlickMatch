@@ -68,6 +68,12 @@ class _SwipeScreenState extends ConsumerState<SwipeScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(onboardingProvider);
     final current = state.currentCard;
+    final nextLeftCard = state.currentIndex + 1 < state.cards.length
+        ? state.cards[state.currentIndex + 1]
+        : null;
+    final nextRightCard = state.currentIndex + 2 < state.cards.length
+        ? state.cards[state.currentIndex + 2]
+        : null;
 
     if (current == null) {
       return const SizedBox.shrink();
@@ -120,35 +126,97 @@ class _SwipeScreenState extends ConsumerState<SwipeScreen> {
                         ),
                         SizedBox(height: compactHeight ? 16 : 22),
                         Expanded(
-                          child: Center(
-                            child: GestureDetector(
-                              onPanUpdate: (details) {
-                                setState(() => _dragOffset += details.delta);
-                              },
-                              onPanEnd: (_) {
-                                if (_dragOffset.dx.abs() > 96) {
-                                  _applySwipe(_dragOffset.dx > 0);
-                                } else {
-                                  setState(() => _dragOffset = Offset.zero);
-                                }
-                              },
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 260),
-                                switchInCurve: Curves.easeOutCubic,
-                                switchOutCurve: Curves.easeInCubic,
-                                child: Transform.translate(
-                                  key: ValueKey(current.id),
-                                  offset: _dragOffset,
-                                  child: Transform.rotate(
-                                    angle:
-                                        (_dragOffset.dx / 26).clamp(-7, 7) *
-                                        math.pi /
-                                        180,
-                                    child: _TasteProfileCard(card: current),
+                          child: LayoutBuilder(
+                            builder: (context, cardConstraints) {
+                              final primaryWidthFactor =
+                                  cardConstraints.maxWidth < 380 ? 0.84 : 0.80;
+                              final primaryHeightFactor =
+                                  cardConstraints.maxHeight < 560 ? 0.96 : 0.90;
+                              final peekWidthFactor = primaryWidthFactor * 0.97;
+                              final peekHeightFactor =
+                                  primaryHeightFactor * 0.98;
+                              final peekShift = cardConstraints.maxWidth < 380
+                                  ? 96.0
+                                  : 108.0;
+
+                              Widget peekCard(
+                                PreferenceCardModel card,
+                                Offset offset,
+                              ) {
+                                return IgnorePointer(
+                                  child: Transform.translate(
+                                    offset: offset,
+                                    child: Opacity(
+                                      opacity: 0.56,
+                                      child: FractionallySizedBox(
+                                        widthFactor: peekWidthFactor,
+                                        heightFactor: peekHeightFactor,
+                                        child: _TasteProfileCard(card: card),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                            ),
+                                );
+                              }
+
+                              return Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  if (nextLeftCard != null)
+                                    peekCard(
+                                      nextLeftCard,
+                                      Offset(-peekShift, 14),
+                                    ),
+                                  if (nextRightCard != null)
+                                    peekCard(
+                                      nextRightCard,
+                                      Offset(peekShift, 14),
+                                    ),
+                                  GestureDetector(
+                                    onPanUpdate: (details) {
+                                      setState(
+                                        () => _dragOffset += details.delta,
+                                      );
+                                    },
+                                    onPanEnd: (_) {
+                                      if (_dragOffset.dx.abs() > 96) {
+                                        _applySwipe(_dragOffset.dx > 0);
+                                      } else {
+                                        setState(
+                                          () => _dragOffset = Offset.zero,
+                                        );
+                                      }
+                                    },
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 260,
+                                      ),
+                                      switchInCurve: Curves.easeOutCubic,
+                                      switchOutCurve: Curves.easeInCubic,
+                                      child: Transform.translate(
+                                        key: ValueKey(current.id),
+                                        offset: _dragOffset,
+                                        child: Transform.rotate(
+                                          angle:
+                                              (_dragOffset.dx / 26).clamp(
+                                                -7,
+                                                7,
+                                              ) *
+                                              math.pi /
+                                              180,
+                                          child: FractionallySizedBox(
+                                            widthFactor: primaryWidthFactor,
+                                            heightFactor: primaryHeightFactor,
+                                            child: _TasteProfileCard(
+                                              card: current,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
                         SizedBox(height: compactHeight ? 12 : 16),
@@ -200,7 +268,7 @@ class _TasteHeader extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     color: const Color(0xFF4A4546),
-                    fontSize: compact ? 23 : 25,
+                    fontSize: compact ? 19 : 21,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0,
                   ),

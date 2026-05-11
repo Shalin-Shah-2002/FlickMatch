@@ -65,49 +65,35 @@ class TmdbService {
           if (skippedGenreIds.isNotEmpty)
             'without_genres': skippedGenreIds.join(','),
           if (animeLeaning) 'with_original_language': 'ja',
-          if (_readAccessToken.trim().isEmpty) 'api_key': _apiKey,
+          ..._apiKeyQuery,
         };
 
         final uri = Uri.https(_baseHost, '/3/discover/movie', query);
-        AppLogger.info(
-          'api_request',
-          layer: 'tmdb',
-          data: {'method': 'GET', 'path': uri.path, 'query': query},
+        final discoverResults = await _fetchMovieResults(
+          uri: uri,
+          likedCards: likedCards,
+          limit: limit,
         );
-
-        final started = DateTime.now();
-        final response = await _client.get(
-          uri,
-          headers: {
-            'accept': 'application/json',
-            if (_readAccessToken.trim().isNotEmpty)
-              'Authorization': 'Bearer $_readAccessToken',
-          },
-        );
-
-        AppLogger.info(
-          'api_response',
-          layer: 'tmdb',
-          data: {
-            'statusCode': response.statusCode,
-            'durationMs': DateTime.now().difference(started).inMilliseconds,
-          },
-        );
-
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          throw StateError(
-            'TMDB request failed with status ${response.statusCode}.',
-          );
+        if (discoverResults.isNotEmpty) {
+          return discoverResults;
         }
 
-        final body = jsonDecode(response.body) as Map<String, dynamic>;
-        final rawResults = body['results'] as List<dynamic>? ?? const [];
-        return rawResults
-            .whereType<Map<String, dynamic>>()
-            .where((movie) => (movie['title'] as String? ?? '').isNotEmpty)
-            .take(limit)
-            .map((movie) => _movieFromTmdb(movie, likedCards))
-            .toList(growable: false);
+        AppLogger.warn(
+          'tmdb_discover_empty_falling_back_to_popular',
+          layer: 'tmdb',
+          data: {'query': query, 'page': page},
+        );
+
+        final popularUri = Uri.https(_baseHost, '/3/movie/popular', {
+          'language': 'en-US',
+          'page': page.toString(),
+          ..._apiKeyQuery,
+        });
+        return _fetchMovieResults(
+          uri: popularUri,
+          likedCards: likedCards,
+          limit: limit,
+        );
       },
       responseMapper: (items) => {
         'count': items.length,
@@ -115,6 +101,56 @@ class TmdbService {
       },
     );
   }
+
+  Future<List<RecommendationItem>> _fetchMovieResults({
+    required Uri uri,
+    required List<PreferenceCardModel> likedCards,
+    required int limit,
+  }) async {
+    AppLogger.info(
+      'api_request',
+      layer: 'tmdb',
+      data: {'method': 'GET', 'path': uri.path, 'query': uri.queryParameters},
+    );
+
+    final started = DateTime.now();
+    final response = await _client.get(uri, headers: _requestHeaders);
+
+    AppLogger.info(
+      'api_response',
+      layer: 'tmdb',
+      data: {
+        'path': uri.path,
+        'statusCode': response.statusCode,
+        'durationMs': DateTime.now().difference(started).inMilliseconds,
+      },
+    );
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(
+        'TMDB request failed with status ${response.statusCode}.',
+      );
+    }
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final rawResults = body['results'] as List<dynamic>? ?? const [];
+    return rawResults
+        .whereType<Map<String, dynamic>>()
+        .where((movie) => (movie['title'] as String? ?? '').isNotEmpty)
+        .take(limit)
+        .map((movie) => _movieFromTmdb(movie, likedCards))
+        .toList(growable: false);
+  }
+
+  Map<String, String> get _apiKeyQuery => _readAccessToken.trim().isEmpty
+      ? {'api_key': _apiKey}
+      : const <String, String>{};
+
+  Map<String, String> get _requestHeaders => {
+    'accept': 'application/json',
+    if (_readAccessToken.trim().isNotEmpty)
+      'Authorization': 'Bearer $_readAccessToken',
+  };
 
   RecommendationItem _movieFromTmdb(
     Map<String, dynamic> movie,

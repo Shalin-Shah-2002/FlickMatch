@@ -12,7 +12,8 @@ Flutter implementation of FlickMatch using:
 - Like/Skip actions with drag, buttons, progress indicator, and keyboard support
 - Keyboard support (Right = Like, Left = Skip)
 - TMDB `/discover/movie` recommendation generation from liked/skipped swipes
-- Offline fallback recommendations when TMDB credentials are missing/unavailable
+- TMDB-first recommendations with strict API usage by default
+- Optional static fallback only when explicitly enabled
 - Results screen with posters when TMDB provides poster paths
 - Watchlist save/remove with local persistence (`SharedPreferences`)
 - Watchlist screen
@@ -33,6 +34,15 @@ You can also use the v3 API key if needed:
 
 ```sh
 flutter run --dart-define=TMDB_API_KEY=your_api_key_here
+```
+
+Static fallback recommendations are disabled by default. To enable static data
+for offline/demo builds:
+
+```sh
+flutter run \
+  --dart-define=TMDB_READ_ACCESS_TOKEN=your_token_here \
+  --dart-define=ALLOW_STATIC_RECOMMENDATIONS=true
 ```
 
 ## Review Markers

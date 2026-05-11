@@ -10,6 +10,7 @@ import '../../controllers/recommendations_controller.dart';
 import '../../controllers/watchlist_controller.dart';
 import '../../models/preference_card_model.dart';
 import '../../models/recommendation_item.dart';
+import '../widgets/flickmatch_bottom_bar.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -21,19 +22,10 @@ class ProfileScreen extends ConsumerWidget {
     final authUser = ref.watch(firebaseAuthStateProvider).valueOrNull;
     final taste = ref.watch(onboardingProvider);
     final watchlist = ref.watch(watchlistProvider);
-    final recState = ref.watch(recommendationsProvider);
 
     final displayName = _displayName(authUser?.displayName, authUser?.email);
     final email = authUser?.email ?? 'guest@flickmatch.app';
     final topGenres = _topGenres(taste.likedCards, watchlist);
-
-    void goBack() {
-      if (recState.status == RecommendationStatus.success) {
-        ref.read(appFlowProvider.notifier).showResults();
-      } else {
-        ref.read(appFlowProvider.notifier).showSwipe();
-      }
-    }
 
     Future<void> retakeQuiz() async {
       ref.read(onboardingProvider.notifier).restart();
@@ -57,132 +49,142 @@ class ProfileScreen extends ConsumerWidget {
           stops: [0, 0.34, 1],
         ),
       ),
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ProfileHeader(onBack: goBack),
-                const SizedBox(height: 44),
-                Center(
-                  child: Column(
-                    children: [
-                      const _ProfileAvatar(),
-                      const SizedBox(height: 26),
-                      Text(
-                        displayName,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF202020),
-                          fontSize: 34,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0,
-                          fontFamily: _font,
-                        ),
+      child: Stack(
+        children: [
+          CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _ProfileHeader(),
+                    const SizedBox(height: 44),
+                    Center(
+                      child: Column(
+                        children: [
+                          const _ProfileAvatar(),
+                          const SizedBox(height: 26),
+                          Text(
+                            displayName,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF202020),
+                              fontSize: 34,
+                              height: 1.05,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0,
+                              fontFamily: _font,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            email,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF5F565A),
+                              fontSize: 19,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 0,
+                              fontFamily: _font,
+                            ),
+                          ),
+                          const SizedBox(height: 38),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.black,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(168, 58),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                                fontFamily: _font,
+                              ),
+                            ),
+                            onPressed: () {},
+                            child: const Text('Edit Profile'),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        email,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF5F565A),
-                          fontSize: 19,
+                    ),
+                    const SizedBox(height: 62),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 30),
+                      child: Text(
+                        'Your Taste',
+                        style: TextStyle(
+                          color: Color(0xFF202020),
+                          fontSize: 30,
                           fontWeight: FontWeight.w500,
                           letterSpacing: 0,
                           fontFamily: _font,
                         ),
                       ),
-                      const SizedBox(height: 38),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.black,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(168, 58),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          textStyle: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            fontFamily: _font,
-                          ),
-                        ),
-                        onPressed: () {},
-                        child: const Text('Edit Profile'),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 62),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 30),
-                  child: Text(
-                    'Your Taste',
-                    style: TextStyle(
-                      color: Color(0xFF202020),
-                      fontSize: 30,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: 0,
-                      fontFamily: _font,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 30),
-                  child: _TopGenresCard(genres: topGenres),
-                ),
-                const SizedBox(height: 26),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 30),
-                  child: _WatchlistActivityCard(count: watchlist.length),
-                ),
-                const SizedBox(height: 54),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 30),
-                  child: Column(
-                    children: [
-                      _ProfileActionTile(
-                        icon: Icons.quiz_outlined,
-                        label: 'Retake Quiz',
-                        iconBackground: const Color(0xFFE8E1CF),
-                        onTap: retakeQuiz,
+                    const SizedBox(height: 24),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                      child: _TopGenresCard(genres: topGenres),
+                    ),
+                    const SizedBox(height: 26),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                      child: _WatchlistActivityCard(count: watchlist.length),
+                    ),
+                    const SizedBox(height: 54),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                      child: Column(
+                        children: [
+                          _ProfileActionTile(
+                            icon: Icons.quiz_outlined,
+                            label: 'Retake Quiz',
+                            iconBackground: const Color(0xFFE8E1CF),
+                            onTap: retakeQuiz,
+                          ),
+                          const SizedBox(height: 16),
+                          _ProfileActionTile(
+                            icon: Icons.settings_outlined,
+                            label: 'Settings',
+                            iconBackground: const Color(0xFFEDEDED),
+                            onTap: () {},
+                          ),
+                          const SizedBox(height: 16),
+                          _ProfileActionTile(
+                            icon: Icons.shield_outlined,
+                            label: 'Privacy',
+                            iconBackground: const Color(0xFFEDEDED),
+                            onTap: () {},
+                          ),
+                          const SizedBox(height: 24),
+                          _ProfileActionTile(
+                            icon: Icons.logout,
+                            label: 'Logout',
+                            iconBackground: const Color(0xFFFFA7A7),
+                            background: const Color(0xFFFFD2D0),
+                            foreground: const Color(0xFFB00018),
+                            onTap: logout,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 16),
-                      _ProfileActionTile(
-                        icon: Icons.settings_outlined,
-                        label: 'Settings',
-                        iconBackground: const Color(0xFFEDEDED),
-                        onTap: () {},
-                      ),
-                      const SizedBox(height: 16),
-                      _ProfileActionTile(
-                        icon: Icons.shield_outlined,
-                        label: 'Privacy',
-                        iconBackground: const Color(0xFFEDEDED),
-                        onTap: () {},
-                      ),
-                      const SizedBox(height: 24),
-                      _ProfileActionTile(
-                        icon: Icons.logout,
-                        label: 'Logout',
-                        iconBackground: const Color(0xFFFFA7A7),
-                        background: const Color(0xFFFFD2D0),
-                        foreground: const Color(0xFFB00018),
-                        onTap: logout,
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 128),
+                  ],
                 ),
-                const SizedBox(height: 84),
-              ],
-            ),
+              ),
+            ],
+          ),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: FlickmatchBottomBar(),
           ),
         ],
       ),
@@ -250,9 +252,7 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.onBack});
-
-  final VoidCallback onBack;
+  const _ProfileHeader();
 
   @override
   Widget build(BuildContext context) {
@@ -262,11 +262,7 @@ class _ProfileHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 22),
       child: Row(
         children: [
-          IconButton(
-            tooltip: 'Back',
-            onPressed: onBack,
-            icon: const Icon(Icons.arrow_back, size: 28),
-          ),
+          const SizedBox(width: 48),
           const Expanded(
             child: Center(
               child: Text(
@@ -282,7 +278,10 @@ class _ProfileHeader extends StatelessWidget {
               ),
             ),
           ),
-          const Icon(Icons.account_circle_outlined, size: 30),
+          const SizedBox(
+            width: 48,
+            child: Center(child: Icon(Icons.account_circle_outlined, size: 30)),
+          ),
         ],
       ),
     );
